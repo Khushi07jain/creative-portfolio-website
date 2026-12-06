@@ -34,8 +34,11 @@ export const CATS = [
 export const catName = (s) =>
   CATS.find((c) => c.slug === s)?.name || s;
 
+const API_BASE =
+  'https://creative-portfolio-website-o4e5.onrender.com/api';
+
 export const api = async (path, opts = {}, token) => {
-  const r = await fetch('/api' + path, {
+  const r = await fetch(`${API_BASE}${path}`, {
     ...opts,
     headers: {
       ...(opts.headers || {}),
