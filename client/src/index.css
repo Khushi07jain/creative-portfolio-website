@@ -1,0 +1,11 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-cream text-espresso font-sans font-light antialiased; }
+h1, h2, h3, .serif { @apply font-serif font-light; }
+:focus-visible { outline: 1px solid #4A3028; outline-offset: 3px; }
+.link { @apply relative inline-block; }
+.link::after { content: ''; @apply absolute left-0 -bottom-1 h-px w-full bg-current origin-left scale-x-0 transition-transform duration-500; }
+.link:hover::after { @apply scale-x-100; }
+.field { @apply w-full bg-transparent border-b border-taupe py-2 outline-none focus:border-choc; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 1.2s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
