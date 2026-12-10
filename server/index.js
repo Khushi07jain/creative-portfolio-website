@@ -8,6 +8,10 @@ import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import { v2 as cloudinary } from 'cloudinary';
 
+// =====================================
+// CATEGORIES
+// =====================================
+
 const CATEGORIES = [
   'food-menu',
   'festival-creatives',
@@ -17,14 +21,20 @@ const CATEGORIES = [
   'social-media'
 ];
 
+// =====================================
 // CLOUDINARY CONFIGURATION
+// =====================================
+
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
+// =====================================
 // IMAGE UPLOAD CONFIGURATION
+// =====================================
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -35,7 +45,10 @@ const upload = multer({
     cb(null, /^image\/(jpeg|png|webp|gif)$/.test(f.mimetype))
 });
 
+// =====================================
 // PROJECT MODEL
+// =====================================
+
 const Project = mongoose.model(
   'Project',
   new mongoose.Schema({
@@ -66,7 +79,10 @@ const Project = mongoose.model(
   }, { timestamps: true })
 );
 
+// =====================================
 // CERTIFICATE MODEL
+// =====================================
+
 const Certificate = mongoose.model(
   'Certificate',
   new mongoose.Schema({
@@ -102,14 +118,20 @@ const Certificate = mongoose.model(
   }, { timestamps: true })
 );
 
+// =====================================
 // PASSWORD SECURITY
+// =====================================
+
 const sha = (s) =>
   crypto.createHash('sha256').update(String(s)).digest();
 
 const same = (a, b) =>
   crypto.timingSafeEqual(sha(a), sha(b));
 
+// =====================================
 // ADMIN AUTHENTICATION
+// =====================================
+
 const auth = (req, res, next) => {
   try {
     jwt.verify(
@@ -125,7 +147,10 @@ const auth = (req, res, next) => {
   }
 };
 
+// =====================================
 // CLOUDINARY IMAGE UPLOAD
+// =====================================
+
 const push = (f, folder = 'portfolio') =>
   new Promise((ok, no) =>
     cloudinary.uploader.upload_stream(
@@ -140,16 +165,67 @@ const push = (f, folder = 'portfolio') =>
     ).end(f.buffer)
   );
 
+// =====================================
 // EXPRESS APP
+// =====================================
+
 const app = express();
 
-app.use(cors({
-  origin: process.env.CLIENT_ORIGIN
-}));
+// =====================================
+// UPDATED CORS CONFIGURATION
+// =====================================
+
+// Add localhost + deployed website
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  ...(process.env.CLIENT_ORIGIN || '')
+    .split(',')
+    .map(origin => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+];
+
+const corsOptions = {
+  origin: (origin, callback) => {
+
+    // Allow requests without an Origin header
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(
+      new Error(`CORS blocked for origin: ${origin}`)
+    );
+  },
+
+  credentials: true,
+
+  methods: [
+    'GET',
+    'POST',
+    'PUT',
+    'DELETE',
+    'OPTIONS'
+  ],
+
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization'
+  ]
+};
+
+app.use(cors(corsOptions));
 
 app.use(express.json());
 
+// =====================================
 // LOGIN
+// =====================================
+
 app.post(
   '/api/login',
   rateLimit({
@@ -157,6 +233,7 @@ app.post(
     max: 10
   }),
   (req, res) => {
+
     const {
       email = '',
       password = ''
@@ -185,9 +262,9 @@ app.post(
 // PUBLIC PROJECT ROUTES
 // =====================================
 
-// GET PROJECTS
 app.get('/api/projects', async (req, res) => {
   try {
+
     const q = {
       published: true
     };
@@ -201,10 +278,13 @@ app.get('/api/projects', async (req, res) => {
       .limit(Number(req.query.limit) || 100);
 
     res.json(projects);
+
   } catch (e) {
+
     res.status(500).json({
       error: e.message
     });
+
   }
 });
 
@@ -212,18 +292,21 @@ app.get('/api/projects', async (req, res) => {
 // PUBLIC CERTIFICATE ROUTES
 // =====================================
 
-// GET PUBLISHED CERTIFICATES
 app.get('/api/certificates', async (_, res) => {
   try {
+
     const certificates = await Certificate.find({
       published: true
     }).sort('-date -createdAt');
 
     res.json(certificates);
+
   } catch (e) {
+
     res.status(500).json({
       error: e.message
     });
+
   }
 });
 
@@ -232,25 +315,32 @@ app.get('/api/certificates', async (_, res) => {
 // =====================================
 
 // GET ALL PROJECTS
+
 app.get('/api/admin/projects', auth, async (_, res) => {
   try {
+
     res.json(
       await Project.find().sort('-createdAt')
     );
+
   } catch (e) {
+
     res.status(500).json({
       error: e.message
     });
+
   }
 });
 
 // ADD PROJECT
+
 app.post(
   '/api/admin/projects',
   auth,
   upload.array('images', 12),
   async (req, res) => {
     try {
+
       const images = await Promise.all(
         (req.files || []).map(f => push(f))
       );
@@ -271,21 +361,26 @@ app.post(
       });
 
       res.status(201).json(project);
+
     } catch (e) {
+
       res.status(400).json({
         error: e.message
       });
+
     }
   }
 );
 
 // EDIT PROJECT
+
 app.put(
   '/api/admin/projects/:id',
   auth,
   upload.array('images', 12),
   async (req, res) => {
     try {
+
       const p = await Project.findById(req.params.id);
 
       if (!p) {
@@ -327,20 +422,25 @@ app.put(
       }
 
       res.json(await p.save());
+
     } catch (e) {
+
       res.status(400).json({
         error: e.message
       });
+
     }
   }
 );
 
 // DELETE PROJECT
+
 app.delete(
   '/api/admin/projects/:id',
   auth,
   async (req, res) => {
     try {
+
       const p = await Project.findByIdAndDelete(
         req.params.id
       );
@@ -354,10 +454,13 @@ app.delete(
       }
 
       res.json({ ok: true });
+
     } catch (e) {
+
       res.status(400).json({
         error: e.message
       });
+
     }
   }
 );
@@ -367,29 +470,36 @@ app.delete(
 // =====================================
 
 // GET ALL CERTIFICATES
+
 app.get(
   '/api/admin/certificates',
   auth,
   async (_, res) => {
     try {
+
       res.json(
         await Certificate.find().sort('-createdAt')
       );
+
     } catch (e) {
+
       res.status(500).json({
         error: e.message
       });
+
     }
   }
 );
 
 // ADD CERTIFICATE
+
 app.post(
   '/api/admin/certificates',
   auth,
   upload.single('image'),
   async (req, res) => {
     try {
+
       if (!req.file) {
         return res.status(400).json({
           error: 'Please select a certificate image.'
@@ -409,6 +519,7 @@ app.post(
       } = req.body;
 
       if (!title?.trim()) {
+
         await cloudinary.uploader.destroy(
           image.publicId
         );
@@ -416,6 +527,7 @@ app.post(
         return res.status(400).json({
           error: 'Certificate title is required.'
         });
+
       }
 
       const certificate = await Certificate.create({
@@ -427,20 +539,25 @@ app.post(
       });
 
       res.status(201).json(certificate);
+
     } catch (e) {
+
       res.status(400).json({
         error: e.message
       });
+
     }
   }
 );
 
 // DELETE CERTIFICATE
+
 app.delete(
   '/api/admin/certificates/:id',
   auth,
   async (req, res) => {
     try {
+
       const certificate =
         await Certificate.findByIdAndDelete(
           req.params.id
@@ -453,10 +570,13 @@ app.delete(
       }
 
       res.json({ ok: true });
+
     } catch (e) {
+
       res.status(400).json({
         error: e.message
       });
+
     }
   }
 );
@@ -469,10 +589,13 @@ await mongoose.connect(process.env.MONGO_URI);
 
 console.log('MongoDB connected successfully');
 
+// =====================================
 // START SERVER
-app.listen(
-  process.env.PORT || 5000,
-  () => {
-    console.log('API running on port 5000');
-  }
-);
+// =====================================
+
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`API running on port ${PORT}`);
+  console.log('Allowed frontend origins:', allowedOrigins);
+});
