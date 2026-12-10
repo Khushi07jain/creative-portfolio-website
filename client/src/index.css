@@ -1,11 +1,484 @@
-@tailwind base; @tailwind components; @tailwind utilities;
-body { @apply bg-cream text-espresso font-sans font-light antialiased; }
-h1, h2, h3, .serif { @apply font-serif font-light; }
-:focus-visible { outline: 1px solid #4A3028; outline-offset: 3px; }
-.link { @apply relative inline-block; }
-.link::after { content: ''; @apply absolute left-0 -bottom-1 h-px w-full bg-current origin-left scale-x-0 transition-transform duration-500; }
-.link:hover::after { @apply scale-x-100; }
-.field { @apply w-full bg-transparent border-b border-taupe py-2 outline-none focus:border-choc; }
-@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise 1.2s cubic-bezier(.2,.7,.2,1) both; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==============================
+   GLOBAL THEME
+================================ */
+
+:root {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  @apply bg-cream text-espresso font-sans font-light antialiased;
+  margin: 0;
+  overflow-x: hidden;
+  min-width: 320px;
+}
+
+h1,
+h2,
+h3,
+.serif {
+  @apply font-serif font-light;
+}
+
+img {
+  max-width: 100%;
+}
+
+::selection {
+  background: #c9ad98;
+  color: #302019;
+}
+
+:focus-visible {
+  outline: 1px solid #4A3028;
+  outline-offset: 3px;
+}
+
+/* ==============================
+   NAVIGATION
+================================ */
+
+header {
+  border-bottom: 1px solid rgba(74, 48, 40, 0.08);
+  transition: background 0.3s ease;
+}
+
+header a:first-child {
+  transition: opacity 0.3s ease;
+}
+
+header a:first-child:hover {
+  opacity: 0.65;
+}
+
+header nav a {
+  transition: color 0.3s ease;
+}
+
+/* ==============================
+   LINKS
+================================ */
+
+.link {
+  @apply relative inline-block;
+}
+
+.link::after {
+  content: '';
+  @apply absolute left-0 -bottom-1 h-px w-full bg-current origin-left scale-x-0 transition-transform duration-500;
+}
+
+.link:hover::after {
+  @apply scale-x-100;
+}
+
+/* ==============================
+   PINTEREST MASONRY GALLERY
+================================ */
+
+.columns-1,
+.columns-2,
+.columns-3,
+.columns-4,
+.columns-5 {
+  column-gap: 20px;
+}
+
+.break-inside-avoid {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+}
+
+#work .group,
+main .group {
+  border-radius: 14px;
+  overflow: hidden;
+  background: #e9dfd3;
+  box-shadow: 0 3px 15px rgba(50, 30, 20, 0.04);
+  transition:
+    transform 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+#work .group img,
+main .group img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(.2, .7, .2, 1);
+}
+
+#work .group:hover,
+main .group:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 35px rgba(50, 30, 20, 0.12);
+}
+
+#work .group:hover img,
+main .group:hover img {
+  transform: scale(1.04);
+}
+
+/* ==============================
+   CATEGORY SECTION
+================================ */
+
+#categories a {
+  transition:
+    padding 0.4s ease,
+    background 0.4s ease,
+    transform 0.4s ease;
+}
+
+#categories a:hover {
+  transform: translateY(-5px);
+}
+
+/* ==============================
+   CERTIFICATES
+================================ */
+
+#certificates article {
+  transition: transform 0.4s ease;
+}
+
+#certificates article:hover {
+  transform: translateY(-5px);
+}
+
+#certificates article img {
+  border-radius: 12px;
+  background: #e9dfd3;
+}
+
+/* ==============================
+   ABOUT SECTION
+================================ */
+
+#about img {
+  transition: transform 0.8s ease;
+}
+
+/* ==============================
+   BUTTONS
+================================ */
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ==============================
+   FORM FIELDS
+================================ */
+
+.field {
+  @apply w-full bg-transparent border-b border-taupe py-2 outline-none focus:border-choc;
+}
+
+/* ==============================
+   ANIMATIONS
+================================ */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 1.2s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@keyframes softFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.soft-fade {
+  animation: softFade 1s ease both;
+}
+
+/* ==============================
+   SCROLLBAR
+================================ */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4eee6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b7a18f;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #725447;
+}
+
+/* ==============================
+   TABLET RESPONSIVE
+================================ */
+
+@media (max-width: 1024px) {
+  .columns-2,
+  .columns-3,
+  .columns-4,
+  .columns-5 {
+    column-gap: 16px;
+  }
+
+  #work .group,
+  main .group {
+    border-radius: 12px;
+  }
+
+  #categories {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+}
+
+/* ==============================
+   MOBILE RESPONSIVE
+================================ */
+
+@media (max-width: 640px) {
+
+  body {
+    font-size: 14px;
+  }
+
+  /* Navbar */
+
+  header .mx-auto {
+    height: 68px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  header nav {
+    gap: 12px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  header a:first-child {
+    font-size: 21px;
+  }
+
+  /* Main gallery */
+
+  #work {
+    padding: 28px 14px 60px;
+  }
+
+  #work h1 {
+    font-size: 38px;
+    line-height: 1.15;
+  }
+
+  #work .columns-2,
+  main .columns-2 {
+    column-gap: 10px;
+  }
+
+  #work .group,
+  main .group {
+    border-radius: 10px;
+    margin-bottom: 10px;
+    box-shadow: none;
+  }
+
+  #work .group img,
+  main .group img {
+    border-radius: 10px;
+  }
+
+  /* Search */
+
+  #work input {
+    font-size: 14px;
+    min-width: 0;
+  }
+
+  /* Category filters */
+
+  #work .overflow-x-auto {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  #work .overflow-x-auto::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Categories */
+
+  #categories {
+    padding: 65px 18px;
+  }
+
+  #categories h2 {
+    font-size: 42px;
+    margin-bottom: 32px;
+  }
+
+  #categories a {
+    min-height: 155px;
+    padding: 22px;
+  }
+
+  /* Certificates */
+
+  #certificates {
+    padding: 65px 18px;
+  }
+
+  #certificates h2 {
+    font-size: 42px;
+  }
+
+  #certificates article {
+    margin-bottom: 15px;
+  }
+
+  /* About */
+
+  #about {
+    padding: 65px 18px;
+  }
+
+  #about h2 {
+    font-size: 43px;
+  }
+
+  #about img {
+    max-height: 430px;
+  }
+
+  /* Contact */
+
+  #contact {
+    padding: 65px 20px;
+  }
+
+  #contact h2 {
+    font-size: 54px;
+  }
+
+  #contact a.serif {
+    font-size: 28px;
+  }
+
+  /* Project preview */
+
+  .fixed.inset-0.z-50 {
+    padding: 18px;
+  }
+
+  .fixed.inset-0.z-50 h2 {
+    font-size: 27px;
+  }
+
+  /* Footer */
+
+  footer {
+    padding: 35px 20px;
+  }
+}
+
+/* ==============================
+   EXTRA SMALL MOBILE
+================================ */
+
+@media (max-width: 380px) {
+
+  header nav {
+    gap: 9px;
+    font-size: 10px;
+  }
+
+  header a:first-child {
+    font-size: 18px;
+  }
+
+  #work h1 {
+    font-size: 33px;
+  }
+
+  #contact h2 {
+    font-size: 45px;
+  }
+
+  #work .columns-2,
+  main .columns-2 {
+    column-gap: 8px;
+  }
+}
+
+/* ==============================
+   TOUCH DEVICES
+================================ */
+
+@media (hover: none) {
+
+  #work .group:hover,
+  main .group:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  #work .group:hover img,
+  main .group:hover img {
+    transform: none;
+  }
+
+  #categories a:hover {
+    transform: none;
+  }
+
+}
+
+/* ==============================
+   REDUCED MOTION
+================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

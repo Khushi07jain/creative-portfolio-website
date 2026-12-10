@@ -1,192 +1,545 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CATS, api, catName } from './lib';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const LINKEDIN_URL = 'https://www.linkedin.com/in/mehekjain07/';
 
-const Shell = ({ children }) => (
-  <>
-    <header className="fixed top-0 inset-x-0 z-30 bg-cream/90 backdrop-blur">
-      <div className="mx-auto max-w-[1400px] px-6 md:px-12 h-20 flex items-center justify-between">
-        <Link to="/" className="serif text-2xl tracking-wide">Mahak Jain</Link>
-        <nav className="flex flex-wrap items-center gap-4 md:gap-8 text-xs sm:text-sm">
-          <a href="/#work" className="link">Work</a>
-          <a href="/#categories" className="link hidden sm:inline">Portfolio</a>
-          <a href="/#certificates" className="link">Certificates</a>
-          <a href="/#about" className="link hidden sm:inline">About</a>
-          <a href="/#contact" className="link hidden sm:inline">Contact</a>
-          <Link to="/admin" className="link text-choc font-normal">Add photos</Link>
-        </nav>
+// Common search function
+const matchesSearch = (item, search) => {
+  const query = search.trim().toLowerCase();
+
+  if (!query) return true;
+
+  const searchableText = [
+    item.title,
+    item.description,
+    item.category,
+    catName(item.category)
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  return searchableText.includes(query);
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 25 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.6 }
+  }
+};
+
+// ===================================
+// SHELL COMPONENT
+// ===================================
+
+function Shell({ children }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <>
+      <header className="fixed top-0 inset-x-0 z-30 bg-cream/95 backdrop-blur-xl border-b border-taupe/30">
+        <div className="max-w-[1500px] mx-auto px-5 md:px-10 h-[76px] flex items-center justify-between gap-4">
+
+          <Link
+            to="/"
+            onClick={() => setMenuOpen(false)}
+            className="serif text-2xl md:text-3xl tracking-tight"
+          >
+            Mahak Jain<span className="text-choc">.</span>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden sm:flex items-center gap-6 text-sm">
+            <a href="/#work" className="link">Explore</a>
+            <a href="/#categories" className="link">Categories</a>
+            <a href="/#about" className="link">About</a>
+            <a href="/#contact" className="link">Contact</a>
+          </nav>
+
+          {/* Mobile Hamburger Menu */}
+          <div className="relative sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="text-2xl px-2 text-espresso"
+              aria-label="Toggle navigation menu"
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? '✕' : '☰'}
+            </button>
+
+            <AnimatePresence>
+              {menuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                  transition={{ duration: 0.2 }}
+                  className="absolute right-0 top-12 w-52 bg-[#f8f5ef] shadow-xl rounded-xl p-5 flex flex-col gap-5 z-50 text-espresso"
+                >
+                  <a href="/#work" onClick={() => setMenuOpen(false)}>
+                    Explore
+                  </a>
+                  <a href="/#categories" onClick={() => setMenuOpen(false)}>
+                    Categories
+                  </a>
+                  <a href="/#about" onClick={() => setMenuOpen(false)}>
+                    About
+                  </a>
+                  <a href="/#contact" onClick={() => setMenuOpen(false)}>
+                    Contact
+                  </a>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+        </div>
+      </header>
+
+      <div className="pt-[76px]">
+        {children}
       </div>
-    </header>
 
-    {children}
+      <footer className="bg-espresso text-beige px-6 md:px-12 py-12">
+        <div className="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between gap-5">
 
-    <Link to="/admin" className="fixed bottom-6 right-6 z-30 bg-choc text-cream px-6 py-3 text-sm shadow-lg hover:bg-espresso transition-colors">
-      + Add photos
-    </Link>
+          <span className="serif text-2xl">
+            Mahak Jain.
+          </span>
 
-    <footer className="bg-espresso text-beige">
-      <div className="mx-auto max-w-[1400px] px-6 md:px-12 py-12 flex flex-col md:flex-row justify-between gap-4 text-sm">
-        <span className="serif text-xl">Mahak Jain</span>
-        <span className="text-taupe">© {new Date().getFullYear()} All rights reserved</span>
-        <Link to="/admin" className="text-taupe hover:text-beige transition-colors">Studio login</Link>
-      </div>
-    </footer>
-  </>
-);
+          <span className="text-sm text-taupe">
+            © {new Date().getFullYear()} All rights reserved.
+          </span>
 
-const tones = ['bg-beige', 'bg-taupe/50', 'bg-choc/70', 'bg-beige', 'bg-taupe/40'];
+          <a
+            href={LINKEDIN_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm hover:text-white"
+          >
+            LinkedIn ↗
+          </a>
 
-const spans = [
-  'md:col-span-7 aspect-[4/5]',
-  'md:col-span-5 md:mt-28 aspect-square',
-  'md:col-span-4 aspect-[3/4]',
-  'md:col-span-8 md:mt-16 aspect-[16/10]',
-  'md:col-span-6 md:col-start-4 aspect-[4/3]',
-];
+        </div>
+      </footer>
+    </>
+  );
+}
+
+// ===================================
+// PROJECT PREVIEW
+// ===================================
+
+function ProjectPreview({ project, onClose }) {
+
+  useEffect(() => {
+    const handleKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', handleKey);
+
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [onClose]);
+
+  if (!project) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 bg-espresso/95 overflow-y-auto px-4 py-8 md:p-10"
+        onClick={onClose}
+      >
+        <div
+          className="max-w-5xl mx-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
+
+          <div className="flex justify-between items-center mb-8">
+
+            <div>
+              <p className="text-beige text-xs uppercase tracking-[0.3em]">
+                {catName(project.category)}
+              </p>
+
+              <h2 className="serif text-3xl md:text-5xl text-cream mt-2">
+                {project.title}
+              </h2>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="rounded-full border border-cream/40 text-cream px-5 py-3 hover:bg-cream hover:text-espresso transition"
+            >
+              ✕
+            </button>
+
+          </div>
+
+          {project.description && (
+            <p className="text-beige mb-8 whitespace-pre-line">
+              {project.description}
+            </p>
+          )}
+
+          <div className="space-y-5">
+            {(project.images || []).map((img, index) => (
+              <img
+                key={img.publicId || index}
+                src={img.url}
+                alt={project.title}
+                className="w-full h-auto rounded-xl"
+              />
+            ))}
+          </div>
+
+        </div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+// ===================================
+// HOME PAGE
+// ===================================
 
 export function Home() {
+
   const [works, setWorks] = useState([]);
   const [certificates, setCertificates] = useState([]);
+  const [search, setSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [selectedProject, setSelectedProject] = useState(null);
   const [selectedCertificate, setSelectedCertificate] = useState(null);
 
   useEffect(() => {
-    api('/projects?limit=5').then(setWorks).catch(() => {});
-    api('/certificates').then(setCertificates).catch(() => setCertificates([]));
+
+    api('/projects')
+      .then(setWorks)
+      .catch((error) => {
+        console.error('Projects loading error:', error);
+        setWorks([]);
+      });
+
+    api('/certificates')
+      .then(setCertificates)
+      .catch((error) => {
+        console.error('Certificates loading error:', error);
+        setCertificates([]);
+      });
+
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setSelectedCertificate(null);
-    };
+  const filteredWorks = useMemo(() => {
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    return works.filter((work) => {
+      const matchesCategory =
+        activeCategory === 'all' ||
+        work.category === activeCategory;
+
+      const searchMatches = matchesSearch(work, search);
+
+      return matchesCategory && searchMatches;
+    });
+
+  }, [works, activeCategory, search]);
 
   return (
     <Shell>
 
-      {/* HERO SECTION */}
-      <section className="min-h-screen flex flex-col justify-end px-6 md:px-12 pb-16 pt-32 mx-auto max-w-[1400px]">
-        <h1 className="rise text-[15vw] md:text-[11vw] leading-[0.9] -ml-1">
-          Quiet<br />design for<br />lasting brands
-        </h1>
+      {/* PINTEREST STYLE GALLERY */}
 
-        <div className="rise mt-12 flex flex-col md:flex-row justify-between gap-6 border-t border-taupe pt-6 text-sm" style={{ animationDelay: '.3s' }}>
-          <p>Freelance designer and content creator.</p>
-          <p className="max-w-sm">Identity, packaging, editorial and digital work for people who value restraint.</p>
-        </div>
-      </section>
+      <section
+        id="work"
+        className="max-w-[1600px] mx-auto px-4 md:px-10 pt-8 md:pt-12 pb-20 scroll-mt-24"
+      >
 
-      {/* INTRO SECTION */}
-      <section className="px-6 md:px-12 py-32 mx-auto max-w-[1400px] grid md:grid-cols-12">
-        <p className="serif md:col-span-8 md:col-start-5 text-3xl md:text-5xl leading-tight">
-          I design identities and printed objects that feel considered from the first glance — built on proportion, material and a clear point of view.
-        </p>
-      </section>
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={fadeUp}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8"
+        >
 
-      {/* SELECTED WORKS */}
-      <section id="work" className="px-6 md:px-12 pb-32 mx-auto max-w-[1400px]">
-        <h2 className="text-4xl md:text-6xl mb-16">Selected works</h2>
+          <div>
+            <p className="uppercase tracking-[0.3em] text-xs text-choc mb-3">
+              Independent Creative Studio
+            </p>
 
-        <div className="grid md:grid-cols-12 gap-6 md:gap-10">
-          {[0, 1, 2, 3, 4].map((i) => {
-            const w = works[i];
+            <h1 className="serif text-4xl md:text-6xl">
+              Discover my work<span className="text-choc">.</span>
+            </h1>
+          </div>
 
-            return (
-              <Link
-                key={i}
-                to={w ? `/work/${w.category}` : '/work/brand-identity'}
-                className={`group relative overflow-hidden block ${spans[i]} ${tones[i]}`}
+          <p className="text-sm text-choc max-w-xs">
+            A visual collection of ideas, designs and creative stories.
+          </p>
+
+        </motion.div>
+
+        {/* SEARCH */}
+
+        <div className="mb-6">
+          <div className="flex items-center gap-4 bg-beige rounded-full px-6 py-4 max-w-2xl">
+
+            <span className="text-xl">⌕</span>
+
+            <input
+              type="search"
+              placeholder="Search designs, projects, categories..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="bg-transparent outline-none border-none w-full text-sm placeholder:text-choc/60"
+            />
+
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="text-xs text-choc shrink-0"
               >
-                {w?.images[0] && (
+                Clear ✕
+              </button>
+            )}
+
+          </div>
+        </div>
+
+        {/* CATEGORY FILTERS */}
+
+        <div className="flex gap-3 overflow-x-auto pb-5 mb-6">
+
+          <button
+            type="button"
+            onClick={() => setActiveCategory('all')}
+            className={`shrink-0 rounded-full px-6 py-3 text-xs transition ${
+              activeCategory === 'all'
+                ? 'bg-choc text-cream'
+                : 'bg-beige hover:bg-taupe/40'
+            }`}
+          >
+            All Work
+          </button>
+
+          {CATS.map((cat) => (
+
+            <button
+              type="button"
+              key={cat.slug}
+              onClick={() => setActiveCategory(cat.slug)}
+              className={`shrink-0 rounded-full px-6 py-3 text-xs transition ${
+                activeCategory === cat.slug
+                  ? 'bg-choc text-cream'
+                  : 'bg-beige hover:bg-taupe/40'
+              }`}
+            >
+              {cat.name}
+            </button>
+
+          ))}
+
+        </div>
+
+        {/* MASONRY PHOTO GRID */}
+
+        {filteredWorks.length === 0 ? (
+
+          <div className="py-20 text-center border-t border-taupe">
+
+            <p className="serif text-3xl mb-3">
+              No designs found.
+            </p>
+
+            <p className="text-sm text-choc">
+              Try another search or category.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setActiveCategory('all');
+              }}
+              className="mt-5 rounded-full bg-choc text-cream px-6 py-3 text-xs"
+            >
+              Clear all filters
+            </button>
+
+          </div>
+
+        ) : (
+
+          <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 md:gap-5">
+
+            {filteredWorks.map((work, index) => (
+
+              <motion.button
+                key={work._id}
+                type="button"
+                initial={{ opacity: 0, y: 25 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.5,
+                  delay: Math.min((index % 5) * 0.06, 0.3)
+                }}
+                onClick={() => setSelectedProject(work)}
+                className="group relative block w-full mb-3 md:mb-5 break-inside-avoid overflow-hidden rounded-xl bg-beige text-left"
+              >
+
+                {work.images?.[0]?.url && (
                   <img
-                    src={w.images[0].url}
-                    alt={w.title}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1200ms] group-hover:scale-105"
+                    src={work.images[0].url}
+                    alt={work.title || 'Creative project'}
+                    loading={index < 10 ? 'eager' : 'lazy'}
+                    className="w-full h-auto block transition-transform duration-700 group-hover:scale-105"
                   />
                 )}
 
-                <div className="absolute inset-x-0 bottom-0 p-5 bg-espresso/70 text-cream translate-y-full group-hover:translate-y-0 transition-transform duration-500">
-                  <p className="serif text-2xl">{w?.title || 'Your project here'}</p>
-                  <p className="text-xs text-beige">{catName(w?.category || 'brand-identity')}</p>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-500 flex flex-col justify-end p-4">
+
+                  <p className="serif text-xl md:text-2xl text-white">
+                    {work.title}
+                  </p>
+
+                  <p className="text-xs text-white/80 mt-2">
+                    {catName(work.category)} ↗
+                  </p>
+
                 </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* PORTFOLIO CATEGORIES */}
-      <section id="categories" className="bg-beige">
-        <div className="px-6 md:px-12 py-28 mx-auto max-w-[1400px]">
-          <h2 className="text-4xl md:text-6xl mb-16">Portfolio</h2>
+              </motion.button>
 
-          {CATS.map((c) => (
-            <Link
-              key={c.slug}
-              to={`/work/${c.slug}`}
-              className="group flex flex-col md:flex-row md:items-baseline justify-between gap-2 border-t border-taupe py-7 transition-all duration-500 hover:pl-6 hover:bg-cream/60"
-            >
-              <span className="serif text-3xl md:text-5xl">{c.name}</span>
-              <span className="text-sm text-choc md:max-w-xs">{c.note}</span>
-            </Link>
-          ))}
+            ))}
 
-          <div className="border-t border-taupe" />
-        </div>
-      </section>
-
-      {/* CERTIFICATES SECTION */}
-      <section id="certificates" className="px-6 md:px-12 py-28 mx-auto max-w-[1400px] scroll-mt-24">
-
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-14">
-          <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-choc mb-4">
-              Learning & achievements
-            </p>
-            <h2 className="text-4xl md:text-6xl">Certificates</h2>
           </div>
 
-          <p className="text-sm text-choc max-w-sm">
-            A collection of courses and creative skills developed along the way.
+        )}
+
+        <p className="text-center text-xs text-choc mt-10">
+          Showing {filteredWorks.length} creative project(s)
+        </p>
+
+      </section>
+
+      {/* CATEGORIES */}
+
+      <section
+        id="categories"
+        className="bg-beige py-24 px-6 md:px-12 scroll-mt-24"
+      >
+
+        <div className="max-w-[1400px] mx-auto">
+
+          <p className="uppercase tracking-[0.3em] text-xs text-choc mb-4">
+            Browse by interest
           </p>
+
+          <h2 className="serif text-5xl md:text-7xl mb-14">
+            Explore Categories
+          </h2>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+            {CATS.map((cat, index) => (
+
+              <Link
+                key={cat.slug}
+                to={`/work/${cat.slug}`}
+                className="group bg-cream rounded-2xl p-7 md:p-10 min-h-[190px] flex flex-col justify-between hover:bg-choc hover:text-cream transition duration-500"
+              >
+
+                <span className="text-xs text-choc group-hover:text-beige">
+                  0{index + 1} / CATEGORY
+                </span>
+
+                <div>
+
+                  <h3 className="serif text-3xl mb-3">
+                    {cat.name}
+                  </h3>
+
+                  <p className="text-xs text-choc group-hover:text-beige leading-relaxed">
+                    {cat.note}
+                  </p>
+
+                </div>
+
+              </Link>
+
+            ))}
+
+          </div>
+
+        </div>
+
+      </section>
+
+      {/* CERTIFICATES */}
+
+      <section
+        id="certificates"
+        className="max-w-[1400px] mx-auto px-6 md:px-12 py-24"
+      >
+
+        <div className="mb-12">
+
+          <p className="uppercase tracking-[0.3em] text-xs text-choc mb-4">
+            Learning & Achievements
+          </p>
+
+          <h2 className="serif text-5xl md:text-7xl">
+            Certificates
+          </h2>
+
         </div>
 
         {certificates.length === 0 ? (
-          <p className="serif text-2xl text-choc border-t border-taupe pt-8">
-            Certificates will be displayed here soon.
+
+          <p className="serif text-2xl text-choc">
+            Certificates coming soon.
           </p>
+
         ) : (
+
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+
             {certificates.map((certificate) => (
-              <article key={certificate._id} className="group border-t border-taupe pt-5">
+
+              <article key={certificate._id} className="group">
 
                 <button
                   type="button"
                   onClick={() => setSelectedCertificate(certificate)}
-                  className="block w-full text-left overflow-hidden bg-beige"
+                  className="w-full bg-beige rounded-xl overflow-hidden"
                 >
+
                   <img
                     src={certificate.image?.url}
-                    alt={`${certificate.title} certificate`}
-                    className="w-full aspect-[4/3] object-contain transition-transform duration-700 group-hover:scale-[1.03]"
+                    alt={certificate.title}
                     loading="lazy"
+                    className="w-full aspect-[4/3] object-contain p-3 group-hover:scale-105 transition duration-500"
                   />
+
                 </button>
 
-                <h3 className="serif text-2xl mt-5">{certificate.title}</h3>
+                <h3 className="serif text-2xl mt-4">
+                  {certificate.title}
+                </h3>
 
-                <p className="text-sm text-choc mt-2">
+                <p className="text-xs text-choc mt-2">
                   {certificate.issuer || 'JUNO'}
+
                   {certificate.date
-                    ? ` · ${new Date(`${certificate.date}T00:00:00`).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric'
-                      })}`
+                    ? ` · ${new Date(`${certificate.date}T00:00:00`).toLocaleDateString('en-IN')}`
                     : ''}
                 </p>
 
@@ -195,108 +548,148 @@ export function Home() {
                   onClick={() => setSelectedCertificate(certificate)}
                   className="link text-sm mt-4"
                 >
-                  View certificate ↗
+                  View Certificate ↗
                 </button>
 
               </article>
+
             ))}
+
           </div>
+
         )}
+
       </section>
 
-      {/* CERTIFICATE POPUP */}
-      {selectedCertificate && (
-        <div
-          className="fixed inset-0 z-50 bg-espresso/95 overflow-y-auto px-5 py-10 md:p-12"
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedCertificate.title}
-          onClick={() => setSelectedCertificate(null)}
-        >
-          <div
-            className="max-w-5xl mx-auto min-h-full flex flex-col items-end justify-center"
-            onClick={(event) => event.stopPropagation()}
+      {/* CERTIFICATE PREVIEW */}
+
+      <AnimatePresence>
+
+        {selectedCertificate && (
+
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedCertificate(null)}
+            className="fixed inset-0 z-50 bg-espresso/95 p-5 md:p-12 flex items-center justify-center"
           >
-            <button
-              type="button"
-              onClick={() => setSelectedCertificate(null)}
-              className="text-cream border border-cream/50 px-5 py-2 mb-5 hover:bg-cream hover:text-espresso transition-colors"
+
+            <div
+              className="max-w-5xl w-full"
+              onClick={(e) => e.stopPropagation()}
             >
-              Close ✕
-            </button>
+
+              <div className="flex justify-between items-center mb-5">
+
+                <p className="text-cream serif text-2xl">
+                  {selectedCertificate.title}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedCertificate(null)}
+                  className="text-cream border border-cream/50 px-5 py-2"
+                >
+                  Close ✕
+                </button>
+
+              </div>
+
+              <img
+                src={selectedCertificate.image?.url}
+                alt={selectedCertificate.title}
+                className="w-full max-h-[80vh] object-contain"
+              />
+
+            </div>
+
+          </motion.div>
+
+        )}
+
+      </AnimatePresence>
+
+      {/* ABOUT */}
+
+      <section id="about" className="bg-beige py-24 px-6 md:px-12">
+
+        <div className="max-w-[1300px] mx-auto grid md:grid-cols-2 gap-12 items-center">
+
+          <div className="rounded-2xl overflow-hidden">
 
             <img
-              src={selectedCertificate.image?.url}
-              alt={`${selectedCertificate.title} certificate`}
-              className="w-full h-auto max-h-[82vh] object-contain bg-white"
+              src="/mahak.jpeg"
+              alt="Mahak Jain"
+              className="w-full max-h-[650px] object-cover hover:scale-105 transition duration-700"
             />
 
-            <p className="text-cream text-sm mt-4 self-start">
-              {selectedCertificate.title} · {selectedCertificate.issuer || 'JUNO'}
-            </p>
           </div>
+
+          <div>
+
+            <p className="uppercase tracking-[0.3em] text-xs text-choc mb-5">
+              The creative mind
+            </p>
+
+            <h2 className="serif text-5xl md:text-7xl mb-8">
+              About Mahak.
+            </h2>
+
+            <p className="leading-relaxed mb-6">
+              Mahak Jain is a freelancer and content creator who designs
+              posters, brand visuals and social media creatives.
+              She turns ideas into clean, memorable designs that people notice.
+            </p>
+
+            <p className="leading-relaxed text-choc">
+              Poster making, graphic design and content creation,
+              all in one place. Available for freelance projects.
+            </p>
+
+            <a
+              href={LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block mt-8 rounded-full bg-choc text-cream px-7 py-3 text-sm hover:bg-espresso transition"
+            >
+              Connect on LinkedIn ↗
+            </a>
+
+          </div>
+
         </div>
-      )}
 
-      {/* ABOUT SECTION */}
-      <section
-        id="about"
-        className="px-6 md:px-12 py-32 mx-auto max-w-[1400px] grid md:grid-cols-12 gap-12"
-      >
-        <div className="md:col-span-5 aspect-[3/4] overflow-hidden bg-taupe/50">
-          <img
-            src="/mahak.jpeg"
-            alt="Mahak Jain - Graphic Designer"
-            className="w-full h-full object-cover object-center"
-          />
-        </div>
-
-        <div className="md:col-span-6 md:col-start-7 self-center">
-          <h2 className="text-4xl md:text-6xl mb-8">About Mahak</h2>
-
-          <p className="leading-relaxed mb-5">
-            Mahak Jain is a freelancer and content creator who designs posters,
-            brand visuals and social media creatives. She turns ideas into clean,
-            memorable designs that people notice.
-          </p>
-
-          <p className="leading-relaxed text-choc">
-            Poster making, graphic design and content creation, all in one place.
-            Available for freelance projects.
-          </p>
-
-          {/* LINKEDIN IN ABOUT */}
-          <a
-            href={LINKEDIN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block mt-6 border border-choc px-6 py-3 text-sm hover:bg-choc hover:text-cream transition-colors"
-          >
-            LinkedIn Profile ↗
-          </a>
-        </div>
       </section>
 
-      {/* CONTACT SECTION */}
-      <section id="contact" className="bg-choc text-cream">
-        <div className="px-6 md:px-12 py-32 mx-auto max-w-[1400px]">
+      {/* CONTACT */}
 
-          <h2 className="text-5xl md:text-8xl mb-12">
-            Let's work together
+      <section id="contact" className="bg-choc text-cream py-24 px-6 md:px-12">
+
+        <div className="max-w-[1400px] mx-auto">
+
+          <p className="uppercase tracking-[0.3em] text-xs text-beige mb-6">
+            Let's create something beautiful
+          </p>
+
+          <h2 className="serif text-6xl md:text-9xl leading-none mb-12">
+            Let's work
+            <br />
+            together<span className="text-beige">.</span>
           </h2>
 
           <a
             href="tel:+918223018413"
-            className="serif text-3xl md:text-6xl link"
+            className="serif text-3xl md:text-5xl hover:text-beige transition"
           >
             +91 82230 18413
           </a>
 
-          <div className="mt-10 flex flex-wrap gap-4 text-sm">
+          <div className="flex flex-wrap gap-4 mt-10">
 
             <a
               href="tel:+918223018413"
-              className="border border-cream px-8 py-3 hover:bg-cream hover:text-choc transition-colors"
+              className="border border-cream rounded-full px-8 py-3 text-sm hover:bg-cream hover:text-choc transition"
             >
               Call
             </a>
@@ -305,132 +698,212 @@ export function Home() {
               href="https://wa.me/918223018413"
               target="_blank"
               rel="noreferrer"
-              className="border border-cream px-8 py-3 hover:bg-cream hover:text-choc transition-colors"
+              className="border border-cream rounded-full px-8 py-3 text-sm hover:bg-cream hover:text-choc transition"
             >
               WhatsApp
             </a>
 
-            {/* LINKEDIN IN CONTACT */}
             <a
               href={LINKEDIN_URL}
               target="_blank"
-              rel="noopener noreferrer"
-              className="border border-cream px-8 py-3 hover:bg-cream hover:text-choc transition-colors"
+              rel="noreferrer"
+              className="border border-cream rounded-full px-8 py-3 text-sm hover:bg-cream hover:text-choc transition"
             >
               LinkedIn ↗
             </a>
 
           </div>
 
-          <p className="mt-8 text-beige text-sm">
-            Tell me about your project and timeline. I will get back to you soon.
+          <p className="text-beige text-sm mt-12">
+            Have a project in mind? Let's bring your ideas to life.
           </p>
 
         </div>
+
       </section>
+
+      <ProjectPreview
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
 
     </Shell>
   );
 }
 
+// ===================================
+// CATEGORY PAGE
+// ===================================
+
 export function Category() {
+
   const { slug } = useParams();
-  const cat = CATS.find((c) => c.slug === slug);
+
+  const cat = CATS.find((category) => category.slug === slug);
 
   const [items, setItems] = useState(null);
   const [open, setOpen] = useState(null);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
+
     setItems(null);
-    api('/projects?category=' + slug).then(setItems).catch(() => setItems([]));
+    setSearch('');
+    setOpen(null);
+
+    api('/projects?category=' + encodeURIComponent(slug))
+      .then(setItems)
+      .catch((error) => {
+        console.error('Category loading error:', error);
+        setItems([]);
+      });
+
     window.scrollTo(0, 0);
+
   }, [slug]);
 
-  useEffect(() => {
-    const k = (e) => e.key === 'Escape' && setOpen(null);
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, []);
+  const filteredItems = useMemo(() => {
+
+    return (items || []).filter((item) =>
+      matchesSearch(item, search)
+    );
+
+  }, [items, search]);
 
   return (
     <Shell>
-      <main className="px-6 md:px-12 pt-40 pb-32 mx-auto max-w-[1400px] min-h-screen">
 
-        <h1 className="rise text-5xl md:text-8xl mb-4">
-          {cat?.name || 'Not found'}
-        </h1>
+      <main className="max-w-[1500px] mx-auto px-5 md:px-10 py-16 min-h-screen">
 
-        <p className="mb-12 text-choc">{cat?.note}</p>
+        <Link to="/" className="link text-sm text-choc">
+          ← Back to home
+        </Link>
 
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm mb-16 border-y border-taupe py-4">
-          {CATS.map((c) => (
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={fadeUp}
+          className="py-14"
+        >
+
+          <p className="uppercase tracking-[0.3em] text-xs text-choc mb-5">
+            Explore collection
+          </p>
+
+          <h1 className="serif text-6xl md:text-9xl">
+            {cat?.name || 'Not Found'}.
+          </h1>
+
+          <p className="text-sm text-choc mt-6 max-w-lg">
+            {cat?.note}
+          </p>
+
+        </motion.div>
+
+        {/* CATEGORY NAVIGATION */}
+
+        <div className="flex gap-3 overflow-x-auto border-y border-taupe py-5 mb-10">
+
+          {CATS.map((category) => (
+
             <Link
-              key={c.slug}
-              to={`/work/${c.slug}`}
-              className={`link ${c.slug === slug ? 'text-choc font-normal' : 'text-taupe'}`}
+              key={category.slug}
+              to={`/work/${category.slug}`}
+              className={`rounded-full px-5 py-3 text-xs shrink-0 transition ${
+                category.slug === slug
+                  ? 'bg-choc text-cream'
+                  : 'bg-beige hover:bg-taupe/40'
+              }`}
             >
-              {c.name}
+              {category.name}
             </Link>
+
           ))}
+
         </div>
 
-        {items && items.length === 0 && (
-          <p className="serif text-3xl text-choc">
-            New work is being added to this collection.
+        {/* SEARCH */}
+
+        <div className="bg-beige rounded-full px-6 py-4 flex items-center gap-3 max-w-xl mb-12">
+
+          <span>⌕</span>
+
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search in this collection..."
+            className="bg-transparent outline-none w-full text-sm"
+          />
+
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="text-xs text-choc shrink-0"
+            >
+              Clear ✕
+            </button>
+          )}
+
+        </div>
+
+        {items === null && (
+          <p className="serif text-2xl">
+            Loading creative work...
           </p>
         )}
 
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-8">
-          {(items || []).map((p) => (
-            <button
-              key={p._id}
-              onClick={() => setOpen(p)}
-              className="group relative block w-full mb-8 overflow-hidden text-left break-inside-avoid"
+        {items !== null && filteredItems.length === 0 && (
+          <p className="serif text-3xl py-16">
+            No projects found in this collection.
+          </p>
+        )}
+
+        {/* MASONRY */}
+
+        <div className="columns-2 md:columns-3 lg:columns-4 gap-4 md:gap-6">
+
+          {filteredItems.map((project, index) => (
+
+            <motion.button
+              key={project._id}
+              type="button"
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: (index % 4) * 0.07 }}
+              onClick={() => setOpen(project)}
+              className="group relative block w-full mb-4 md:mb-6 break-inside-avoid rounded-2xl overflow-hidden"
             >
+
               <img
-                src={p.images[0]?.url}
-                alt={p.title}
-                className="w-full transition-transform duration-[1200ms] group-hover:scale-105"
+                src={project.images?.[0]?.url}
+                alt={project.title}
+                loading="lazy"
+                className="w-full h-auto transition-transform duration-700 group-hover:scale-105"
               />
 
-              <span className="absolute inset-0 bg-espresso/0 group-hover:bg-espresso/60 transition-colors duration-500 flex items-end p-5">
-                <span className="serif text-2xl text-cream opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                  {p.title}
-                </span>
-              </span>
-            </button>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition flex items-end p-5">
+
+                <p className="serif text-2xl text-white">
+                  {project.title}
+                </p>
+
+              </div>
+
+            </motion.button>
+
           ))}
+
         </div>
 
       </main>
 
-      {/* PROJECT DETAIL POPUP */}
-      {open && (
-        <div className="fixed inset-0 z-40 bg-cream overflow-y-auto" role="dialog" aria-modal="true">
-          <div className="max-w-4xl mx-auto px-6 py-16">
-
-            <button onClick={() => setOpen(null)} className="link text-sm mb-10">
-              Close
-            </button>
-
-            <h2 className="text-4xl md:text-6xl mb-4">{open.title}</h2>
-
-            <p className="text-choc whitespace-pre-line mb-12 max-w-xl">
-              {open.description}
-            </p>
-
-            {open.images.map((i) => (
-              <img
-                key={i.publicId}
-                src={i.url}
-                alt={open.title}
-                className="w-full mb-8"
-              />
-            ))}
-
-          </div>
-        </div>
-      )}
+      <ProjectPreview
+        project={open}
+        onClose={() => setOpen(null)}
+      />
 
     </Shell>
   );

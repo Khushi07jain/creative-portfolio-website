@@ -34,8 +34,18 @@ export const CATS = [
 export const catName = (s) =>
   CATS.find((c) => c.slug === s)?.name || s;
 
-const API_BASE =
-  'https://creative-portfolio-website-o4e5.onrender.com/api';
+// =====================================
+// AUTOMATIC API CONFIGURATION
+// =====================================
+
+const API_BASE = 
+  ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'http://localhost:5000/api'
+    : 'https://creative-portfolio-website-o4e5.onrender.com/api';
+
+// =====================================
+// API FUNCTION
+// =====================================
 
 export const api = async (path, opts = {}, token) => {
   const r = await fetch(`${API_BASE}${path}`, {
@@ -49,7 +59,7 @@ export const api = async (path, opts = {}, token) => {
   const d = await r.json().catch(() => ({}));
 
   if (!r.ok) {
-    throw new Error(d.error || 'Something went wrong.');
+    throw new Error(d.error || `Request failed: ${r.status}`);
   }
 
   return d;
