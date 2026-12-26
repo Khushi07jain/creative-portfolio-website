@@ -319,7 +319,7 @@ function CertificateSkeleton() {
 
 /* ---------------- HERO ---------------- */
 
-function Hero({ profile }) {
+function Hero({ profile, profileLoading }) {
   const heroImage = getResponsiveImage(
     profile?.heroImage?.url || PHOTOS.hero,
     [480, 640, 800, 1200, 1600]
@@ -329,20 +329,22 @@ function Hero({ profile }) {
     <section id="home" className="pt-28 px-4 md:px-10 pb-16">
       <div className="max-w-[1450px] mx-auto">
 
-        <div className="relative h-[570px] md:h-[760px] rounded-[28px] overflow-hidden">
+        <div className="relative h-[570px] md:h-[760px] rounded-[28px] overflow-hidden bg-[#E8DCCF]">
 
-          <img
-            src={heroImage.src}
-            srcSet={heroImage.srcSet}
-            sizes="(max-width: 768px) calc(100vw - 32px), calc(100vw - 80px)"
-            alt="Mehak Jain"
-            width="1450"
-            height="760"
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
+          {!profileLoading && (
+            <img
+              src={heroImage.src}
+              srcSet={heroImage.srcSet}
+              sizes="(max-width: 768px) calc(100vw - 32px), calc(100vw - 80px)"
+              alt="Mehak Jain"
+              width="1450"
+              height="760"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          )}
 
           <div className="absolute inset-0 bg-gradient-to-t from-[#21100D]/90 via-black/20 to-black/25" />
 
@@ -381,6 +383,7 @@ function Hero({ profile }) {
               className="w-full h-full object-cover"
             />
           </div>
+
         </div>
 
         <div className="flex justify-between items-center mt-5 px-2 text-[9px] uppercase tracking-[0.25em] text-[#65443D]">
@@ -956,6 +959,9 @@ export function Home() {
   const [certificates, setCertificates] = useState([]);
   const [profile, setProfile] = useState(null);
 
+  // NEW: Profile loading state
+  const [profileLoading, setProfileLoading] = useState(true);
+
   const [loading, setLoading] = useState(true);
   const [projectsError, setProjectsError] = useState(false);
   const [certificatesError, setCertificatesError] = useState(false);
@@ -972,6 +978,10 @@ export function Home() {
         }
       } catch (error) {
         console.error('Profile loading error:', error);
+      } finally {
+        if (active) {
+          setProfileLoading(false);
+        }
       }
     };
 
@@ -1036,7 +1046,11 @@ export function Home() {
     <main className="bg-[#F4EDE3] text-[#482B25] min-h-screen">
       <Navbar />
 
-      <Hero profile={profile} />
+      {/* Updated Hero */}
+      <Hero
+        profile={profile}
+        profileLoading={profileLoading}
+      />
 
       <About profile={profile} />
 
