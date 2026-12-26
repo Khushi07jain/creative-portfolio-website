@@ -210,11 +210,17 @@ const push = (file, folder = 'portfolio') =>
 
   });
 
-// =====================================
 // EXPRESS APP
 // =====================================
 
 const app = express();
+
+app.set('trust proxy', 1);
+
+console.log('Express trust proxy:', app.get('trust proxy'));
+
+// IMPORTANT: Trust Render's reverse proxy
+app.set('trust proxy', 1);
 
 // =====================================
 // CORS CONFIGURATION - FIXED
