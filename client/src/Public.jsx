@@ -7,13 +7,38 @@ const Motion = m;
 
 const LINKEDIN = 'https://www.linkedin.com/in/mehekjain07/';
 const PHONE = '8223018413';
+const PROFILE_CACHE_KEY = 'mehak_profile_cache';
 
 const PHOTOS = {
-  hero: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1600',
   about: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=800',
   inspiration1: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600',
   inspiration2: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=600',
   inspiration3: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=600',
+};
+
+/* ---------------- PROFILE CACHE ---------------- */
+
+const getCachedProfile = () => {
+  try {
+    const cached = localStorage.getItem(PROFILE_CACHE_KEY);
+    return cached ? JSON.parse(cached) : null;
+  } catch (error) {
+    console.error('Profile cache reading error:', error);
+    return null;
+  }
+};
+
+const saveProfileCache = (profile) => {
+  try {
+    if (profile) {
+      localStorage.setItem(
+        PROFILE_CACHE_KEY,
+        JSON.stringify(profile)
+      );
+    }
+  } catch (error) {
+    console.error('Profile cache saving error:', error);
+  }
 };
 
 /* ---------------- RESPONSIVE IMAGE OPTIMISATION ---------------- */
@@ -147,11 +172,7 @@ function Navbar() {
         </div>
 
         <div className="flex items-center gap-4">
-          <a
-            href="/#contact"
-            className="text-xl"
-            aria-label="Contact"
-          >
+          <a href="/#contact" className="text-xl" aria-label="Contact">
             ☎
           </a>
 
@@ -251,9 +272,7 @@ function Footer() {
             © {new Date().getFullYear()} Mehak Jain. All rights reserved.
           </p>
 
-          <p>
-            Designed with creativity & passion
-          </p>
+          <p>Designed with creativity & passion</p>
         </div>
       </div>
     </footer>
@@ -264,7 +283,7 @@ function Footer() {
 
 function ProfilePhoto({
   profile,
-  fallback = PHOTOS.hero,
+  fallback = PHOTOS.about,
   className = '',
 }) {
   const image = getResponsiveImage(
@@ -319,9 +338,11 @@ function CertificateSkeleton() {
 
 /* ---------------- HERO ---------------- */
 
-function Hero({ profile, profileLoading }) {
+function Hero({ profile }) {
+  const heroUrl = profile?.heroImage?.url || '';
+
   const heroImage = getResponsiveImage(
-    profile?.heroImage?.url || PHOTOS.hero,
+    heroUrl,
     [480, 640, 800, 1200, 1600]
   );
 
@@ -329,10 +350,11 @@ function Hero({ profile, profileLoading }) {
     <section id="home" className="pt-28 px-4 md:px-10 pb-16">
       <div className="max-w-[1450px] mx-auto">
 
-        <div className="relative h-[570px] md:h-[760px] rounded-[28px] overflow-hidden bg-[#E8DCCF]">
+        <div className="relative h-[570px] md:h-[760px] rounded-[28px] overflow-hidden bg-transparent">
 
-          {!profileLoading && (
+          {heroImage.src && (
             <img
+              key={heroUrl}
               src={heroImage.src}
               srcSet={heroImage.srcSet}
               sizes="(max-width: 768px) calc(100vw - 32px), calc(100vw - 80px)"
@@ -571,7 +593,6 @@ function About({ profile }) {
     </section>
   );
 }
-
 /* ---------------- CATEGORIES ---------------- */
 
 function Categories({ projects, loading, error }) {
@@ -896,7 +917,6 @@ function Certificates({ certificates, loading, error }) {
     </section>
   );
 }
-
 /* ---------------- CONTACT ---------------- */
 
 function Contact() {
@@ -955,12 +975,10 @@ function Contact() {
 /* ---------------- HOME PAGE ---------------- */
 
 export function Home() {
+  const [profile, setProfile] = useState(() => getCachedProfile());
+
   const [projects, setProjects] = useState([]);
   const [certificates, setCertificates] = useState([]);
-  const [profile, setProfile] = useState(null);
-
-  // NEW: Profile loading state
-  const [profileLoading, setProfileLoading] = useState(true);
 
   const [loading, setLoading] = useState(true);
   const [projectsError, setProjectsError] = useState(false);
@@ -973,15 +991,12 @@ export function Home() {
       try {
         const data = await api('/profile');
 
-        if (active) {
+        if (active && data) {
           setProfile(data);
+          saveProfileCache(data);
         }
       } catch (error) {
         console.error('Profile loading error:', error);
-      } finally {
-        if (active) {
-          setProfileLoading(false);
-        }
       }
     };
 
@@ -1004,11 +1019,7 @@ export function Home() {
               : []
         );
       } else {
-        console.error(
-          'Projects loading error:',
-          results[0].reason
-        );
-
+        console.error('Projects loading error:', results[0].reason);
         setProjectsError(true);
       }
 
@@ -1023,11 +1034,7 @@ export function Home() {
               : []
         );
       } else {
-        console.error(
-          'Certificates loading error:',
-          results[1].reason
-        );
-
+        console.error('Certificates loading error:', results[1].reason);
         setCertificatesError(true);
       }
 
@@ -1046,11 +1053,7 @@ export function Home() {
     <main className="bg-[#F4EDE3] text-[#482B25] min-h-screen">
       <Navbar />
 
-      {/* Updated Hero */}
-      <Hero
-        profile={profile}
-        profileLoading={profileLoading}
-      />
+      <Hero profile={profile} />
 
       <About profile={profile} />
 
@@ -1110,10 +1113,7 @@ export function Category() {
         );
       })
       .catch((error) => {
-        console.error(
-          'Category projects loading error:',
-          error
-        );
+        console.error('Category projects loading error:', error);
 
         if (active) setError(true);
       })
@@ -1155,10 +1155,7 @@ export function Category() {
           {loading ? (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map((item) => (
-                <div
-                  key={item}
-                  className="animate-pulse"
-                >
+                <div key={item} className="animate-pulse">
                   <div className="aspect-[4/5] bg-[#EAE0D5] rounded-[18px]" />
 
                   <div className="h-5 bg-[#EAE0D5] rounded mt-4 w-3/4" />
@@ -1242,8 +1239,6 @@ export function Category() {
           )}
         </div>
       </section>
-
-      {/* PROJECT PREVIEW */}
 
       <AnimatePresence>
         {selected && (
